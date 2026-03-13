@@ -13,17 +13,42 @@ namespace RimWorldIFTTT.Tests
     public class RegistryTests
     {
         [Test]
-        public void TriggerRegistry_HasAtLeastTenTypes()
+        public void TriggerRegistry_HasExpectedCount()
         {
-            Assert.GreaterOrEqual(TriggerRegistry.AllTypes.Count, 10,
-                "Expected at least 10 trigger types registered.");
+            Assert.GreaterOrEqual(TriggerRegistry.AllTypes.Count, 50,
+                "Expected at least 50 trigger types registered.");
         }
 
         [Test]
-        public void ActionRegistry_HasAtLeastTenTypes()
+        public void ActionRegistry_HasExpectedCount()
         {
-            Assert.GreaterOrEqual(ActionRegistry.AllTypes.Count, 10,
-                "Expected at least 10 action types registered.");
+            Assert.GreaterOrEqual(ActionRegistry.AllTypes.Count, 55,
+                "Expected at least 55 action types registered.");
+        }
+
+        [Test]
+        public void RuleTemplateLibrary_HasTemplates()
+        {
+            Assert.GreaterOrEqual(RuleTemplateLibrary.AllTemplates.Count, 15,
+                "Expected at least 15 rule templates.");
+        }
+
+        [Test]
+        public void RuleTemplateLibrary_AllTemplatesCreateValidRules()
+        {
+            foreach (var template in RuleTemplateLibrary.AllTemplates)
+            {
+                AutomationRule rule = null;
+                Assert.DoesNotThrow(
+                    () => rule = template.CreateRule(),
+                    $"Template '{template.Name}' failed to create rule.");
+                Assert.IsNotNull(rule, $"Template '{template.Name}' created null rule.");
+                Assert.IsNotEmpty(rule.name, $"Template '{template.Name}' created rule with empty name.");
+                Assert.IsTrue(rule.triggerGroups.Count > 0 && rule.triggerGroups[0].triggers.Count > 0,
+                    $"Template '{template.Name}' created rule with no triggers.");
+                Assert.IsTrue(rule.actions.Count > 0,
+                    $"Template '{template.Name}' created rule with no actions.");
+            }
         }
 
         [Test]

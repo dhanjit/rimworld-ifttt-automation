@@ -65,6 +65,18 @@ namespace RimWorldIFTTT
             // ── Animal enhancement ────────────────────────────────────────────
             typeof(Trigger_AnimalMissingHediff),
 
+            // ── Colony management (extended) ────────────────────────────────────
+            typeof(Trigger_Interval),          // pure timer — always true, use with rule frequency
+            typeof(Trigger_ElectricityLevel),  // total battery charge on map
+            typeof(Trigger_CropState),         // growing zone crop readiness/blight/rest
+            typeof(Trigger_RoomStat),          // room impressiveness/cleanliness/beauty/etc.
+            typeof(Trigger_ResearchComplete),  // specific research project is done
+            typeof(Trigger_ColonyMood),        // average colony mood threshold
+            typeof(Trigger_QuestActive),       // active quest state check
+
+            // ── Combat (extended) ───────────────────────────────────────────────
+            typeof(Trigger_ThreatLevel),       // total hostile combat power on map
+
             // ── Generic (mod-agnostic, configurable) ──────────────────────────
             typeof(Trigger_ThingCount),
             typeof(Trigger_PawnState),

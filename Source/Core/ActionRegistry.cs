@@ -55,6 +55,51 @@ namespace RimWorldIFTTT
             typeof(Action_SendAlert),
             typeof(Action_DropSupplyDrop),
 
+            // ── Pawn policy management ──────────────────────────────────────────
+            typeof(Action_SetOutfit),          // assign apparel policy (outfit) to pawns
+            typeof(Action_SetDrugPolicy),      // assign drug policy to pawns
+            typeof(Action_SetFoodRestriction), // assign food restriction to pawns
+            typeof(Action_SetHostilityResponse), // set flee/attack/ignore response
+            typeof(Action_SetMedicalCare),     // set medical care level (no care → best)
+            typeof(Action_DraftPawn),          // draft/undraft filtered pawns
+
+            // ── Equipment management ────────────────────────────────────────────
+            typeof(Action_EquipWeapon),        // equip specific weapon type on pawns
+            typeof(Action_WearApparel),        // force pawns to wear specific apparel
+            typeof(Action_RemoveApparel),      // remove worn apparel from pawns
+            typeof(Action_Strip),              // strip prisoners/enemies/corpses
+
+            // ── Prisoner management ─────────────────────────────────────────────
+            typeof(Action_Arrest),             // arrest downed/visiting pawns
+            typeof(Action_SetPrisonerInteraction), // set prisoner interaction mode (recruit/release/execute/convert/enslave)
+
+            // ── Surgery / Medical ───────────────────────────────────────────────
+            typeof(Action_QueueSurgery),       // queue surgical operation on pawns
+
+            // ── Building operations ─────────────────────────────────────────────
+            typeof(Action_Flick),              // flick power switches on/off
+            typeof(Action_SetTargetFuelLevel), // set refuelable building target fuel
+            typeof(Action_Uninstall),          // designate building for uninstallation
+            typeof(Action_DeconstructBuilding), // designate building for deconstruction
+
+            // ── Animal management ───────────────────────────────────────────────
+            typeof(Action_TrainAnimal),        // enable/disable training for animals
+            typeof(Action_SetAnimalMaster),    // assign master to colony animals
+            typeof(Action_ReleaseAnimalToWild), // designate animals for release
+
+            // ── Colony activities ───────────────────────────────────────────────
+            typeof(Action_StartGathering),     // start party/gathering for mood boost
+            typeof(Action_CleanArea),          // trigger cleaning in specific area
+            typeof(Action_BanishPawn),         // banish lowest-mood colonist
+
+            // ── Combat / Defense ────────────────────────────────────────────────
+            typeof(Action_FireAtWill),         // toggle turret fire-at-will / hold fire
+            typeof(Action_CancelDesignation),  // cancel all designations of a type
+
+            // ── Pawn self-management ────────────────────────────────────────────
+            typeof(Action_SelfTend),           // toggle self-tend for colonists
+            typeof(Action_ConsumeThing),       // force pawns to consume food/drug/medicine
+
             // ── Generic (mod-agnostic, configurable) ──────────────────────────
             typeof(Action_UseItemOnPawn),
             typeof(Action_CastAbility),

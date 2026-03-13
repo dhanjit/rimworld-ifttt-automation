@@ -2,7 +2,7 @@
 
 ## Project Goal
 
-A comprehensive **If-This-Then-That (IFTTT)** automation framework for RimWorld 1.6 (Odyssey). The mod polls game state on a configurable tick interval and evaluates user-defined rules — each rule combines one or more **triggers** (state queries) with one or more **actions** (responses). The architecture is designed to be **generic and mod-agnostic**: seven universal triggers (Thing Count, Pawn State, Pawn Property, Map State, Variable, Shuttle State, Pawn Condition) can query virtually any game property, and six universal actions (Use Item, Cast Ability, Set Forbidden, Set Variable, Designate, Shuttle Control) can interact with any mod's defs via dropdown menus populated from `DefDatabase<T>`. **41 triggers** and **36 actions** total.
+A comprehensive **If-This-Then-That (IFTTT)** automation framework for RimWorld 1.6 (Odyssey). The mod polls game state on a configurable tick interval and evaluates user-defined rules — each rule combines one or more **triggers** (state queries) with one or more **actions** (responses). The architecture is designed to be **generic and mod-agnostic**: seven universal triggers (Thing Count, Pawn State, Pawn Property, Map State, Variable, Shuttle State, Pawn Condition) can query virtually any game property, and seven universal actions (Use Item, Cast Ability, Set Forbidden, Set Variable, Designate, Shuttle Control, Load Shuttle) can interact with any mod's defs via dropdown menus populated from `DefDatabase<T>`. **54 triggers** and **63 actions** total. Includes a **Rule Template Library** (20+ pre-built automation recipes), **Rule Import/Export** (XML sharing), and a **Variable Inspector** UI.
 
 This is a polling-based system, not event-driven. Every N ticks (default 250), the `AutomationGameComp` evaluates all enabled rules sorted by priority. Since we're pulling state on a frequency, any game information that's readable at tick-time is fair game for triggers.
 
@@ -33,11 +33,13 @@ Source/
   Core/
     AutomationTrigger.cs           # Abstract trigger base (Label, Description, HasConfig, IsTriggered, DrawConfig, ExposeData)
     AutomationAction.cs            # Abstract action base  (Label, Description, HasConfig, Execute, DrawConfig, ExposeData)
-    TriggerRegistry.cs             # List<Type> of all 41 trigger types
-    ActionRegistry.cs              # List<Type> of all 35 action types
+    TriggerRegistry.cs             # List<Type> of all 54 trigger types
+    ActionRegistry.cs              # List<Type> of all 63 action types
     PawnFilter.cs                  # Shared: PawnKindFilter enum, PawnFilterHelper static class
     RuleCategory.cs                # Enum: All, Combat, ColonyManagement, Economy, Social, Medical, Research, Notifications, Custom
     TriggerMode.cs                 # Enum: All (AND), Any (OR)
+    RuleTemplate.cs                # Pre-built rule templates (20+ automation recipes)
+    RuleSerializer.cs              # XML import/export for rule sharing
   Triggers/
     Generic/                       # Universal configurable triggers
       Trigger_ThingCount.cs        #   Any ThingDef, comparator (>=/<=/=), threshold, map-wide or stockpile
@@ -47,11 +49,13 @@ Source/
       Trigger_Variable.cs          #   State machine: read a named numeric variable (6 comparators)
       Trigger_ShuttleState.cs      #   Transport shuttle state: docked/loading/ready/gone/waiting/leaving-soon
       Trigger_PawnCondition.cs     #   Legacy hediff-only trigger (backward compat)
-    Combat/                        # Trigger_ColonistDowned, _FireOnMap, _EnemyCount, _MechanoidPresent, _RaidIncoming
+    Combat/                        # Trigger_ColonistDowned, _FireOnMap, _EnemyCount, _MechanoidPresent, _RaidIncoming, _ThreatLevel
     Colony/                        # Trigger_FoodLow, _ItemCount, _PawnMoodLow, _ColonistIdle, _PowerFailure,
                                    #   _SeasonIs, _TimeOfDay, _WeatherIs, _AnimalTamable, _AnimalOverpopulated,
                                    #   _AnimalGearWornOut, _ColonistCount, _ResearchQueueEmpty, _BedCapacity,
-                                   #   _MentalBreak, _SkillTrainerAvailable, _AnimalMissingHediff
+                                   #   _MentalBreak, _SkillTrainerAvailable, _AnimalMissingHediff,
+                                   #   _Interval, _ElectricityLevel, _CropState, _RoomStat, _ResearchComplete,
+                                   #   _ColonyMood, _QuestActive
     Economy/                       # Trigger_WealthAbove, _StockpileItem, _TraderArrived, _DrillResourceAbove
     Social/                        # Trigger_FactionGoodwillBelow, _PrisonerPresent, _OrbitalTraderPresent, _NeutralFactionNearby
     Medical/                       # Trigger_PawnBloodLoss, _PawnHasDisease, _PawnHasInjury, _PawnToxicityHigh
@@ -64,21 +68,32 @@ Source/
       Action_SetVariable.cs        #   State machine: set/add/subtract/multiply/reset a named variable
       Action_Designate.cs          #   Generic: place any designation (mine/hunt/cut/haul/etc.) + ThingDef filter
       Action_ShuttleControl.cs     #   Shuttle: launch/hold/unload transport ships + target filter (DLC)
-    (Actions/ root)                # Action_SetAllowedArea — set pawn area restriction (unrestricted or named area)
-                                   # Action_SetWorkPriority — set work type priority (0-4) for filtered pawns
-                                   # Action_DraftAllShooters, _UndraftAll, _TameAnimal, _SlaughterAnimal,
-                                   #   _SetResearchProject, _SetPawnSchedule, _ToggleWorkType, _HaulToStockpile,
-                                   #   _ForbidAllItems, _UseSkillTrainerOnBest, _ReplaceAnimalGear,
-                                   #   _ApplySentienceCatalyst, _CheerUpPawn, _RecruitPrisoner, _ReleasePrisoner,
-                                   #   _ContactOrbitalTrader, _TendInjured, _RescuePawn, _SetDeepDrillForbidden,
-                                   #   _PauseGame, _SendAlert, _DropSupplyDrop, _NotifyPlayer, _GiftSilver,
-                                   #   _DraftShooters, _CallAlliedTrader, _UseSkillTrainer
+    (Actions/ root)                # Pawn policies: _SetAllowedArea, _SetWorkPriority, _SetOutfit, _SetDrugPolicy,
+                                   #   _SetFoodRestriction, _SetHostilityResponse, _SetMedicalCare, _SetPawnSchedule,
+                                   #   _DraftPawn, _SelfTend
+                                   # Equipment: _EquipWeapon, _WearApparel, _RemoveApparel, _Strip
+                                   # Combat: _DraftAllShooters, _DraftShooters, _UndraftAll, _FireAtWill
+                                   # Animals: _TameAnimal, _SlaughterAnimal, _ReplaceAnimalGear, _TrainAnimal,
+                                   #   _SetAnimalMaster, _ReleaseAnimalToWild, _ApplySentienceCatalyst
+                                   # Prisoners: _Arrest, _SetPrisonerInteraction, _RecruitPrisoner, _ReleasePrisoner
+                                   # Medical: _TendInjured, _RescuePawn, _QueueSurgery, _ConsumeThing
+                                   # Buildings: _Flick, _SetTargetFuelLevel, _Uninstall, _DeconstructBuilding
+                                   # Colony: _SetResearchProject, _ToggleWorkType, _HaulToStockpile,
+                                   #   _ForbidAllItems, _StartGathering, _CleanArea, _BanishPawn,
+                                   #   _CancelDesignation
+                                   # Economy: _SetDeepDrillForbidden, _ContactOrbitalTrader, _GiftSilver,
+                                   #   _CallAlliedTrader, _DropSupplyDrop
+                                   # Social: _CheerUpPawn
+                                   # Notifications: _PauseGame, _SendAlert, _NotifyPlayer
+                                   # Legacy: _UseSkillTrainer, _UseSkillTrainerOnBest
   Jobs/
     JobDriver_ReplaceAnimalGear.cs # Custom 4-toil job: goto item -> pick up -> goto animal -> Wear()
   UI/
-    MainTabWindow_Automation.cs    # Main tab: category tabs, rule list, log panel
+    MainTabWindow_Automation.cs    # Main tab: category tabs, rule list, log panel, variable inspector
     Dialog_AddEditRule.cs          # Edit dialog: multi-trigger, multi-action, all rule settings
     Dialog_AutomationSettings.cs   # Settings: check interval, verbose logging
+    Dialog_RuleTemplates.cs        # Template browser: pre-built automation recipes by category
+    Dialog_ImportExport.cs         # Rule import/export: XML sharing between players
 1.6/
   Assemblies/                      # Built DLL output
   Defs/

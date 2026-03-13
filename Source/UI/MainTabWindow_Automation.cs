@@ -365,8 +365,20 @@ namespace RimWorldIFTTT.UI
             if (Widgets.ButtonText(new Rect(r.xMax - addW - Pad, r.y + 4f, addW, 28f), "+ Add Rule"))
                 Find.WindowStack.Add(new Dialog_AddEditRule(comp));
 
+            float tmplW = 100f;
+            GUI.color = new Color(0.85f, 0.95f, 1f);
+            if (Widgets.ButtonText(new Rect(r.xMax - addW - tmplW - Pad * 2f, r.y + 4f, tmplW, 28f), "Templates"))
+                Find.WindowStack.Add(new Dialog_RuleTemplates(comp));
+            GUI.color = Color.white;
+
+            float ioW = 70f;
+            if (Widgets.ButtonText(new Rect(r.xMax - addW - tmplW - ioW - Pad * 3f, r.y + 4f, ioW, 28f), "Export"))
+                Find.WindowStack.Add(new Dialog_ImportExport(comp, isExport: true));
+            if (Widgets.ButtonText(new Rect(r.xMax - addW - tmplW - ioW * 2f - Pad * 4f, r.y + 4f, ioW, 28f), "Import"))
+                Find.WindowStack.Add(new Dialog_ImportExport(comp, isExport: false));
+
             float settW = 80f;
-            if (Widgets.ButtonText(new Rect(r.xMax - addW - settW - Pad * 2f, r.y + 4f, settW, 28f), "Settings"))
+            if (Widgets.ButtonText(new Rect(r.xMax - addW - tmplW - ioW * 2f - settW - Pad * 5f, r.y + 4f, settW, 28f), "Settings"))
                 Find.WindowStack.Add(new Dialog_AutomationSettings(comp));
         }
     }
