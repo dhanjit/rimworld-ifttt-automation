@@ -15,8 +15,7 @@ namespace RimWorldIFTTT.Actions
     public class Action_GiftSilver : AutomationAction
     {
         public override string Label       => "Gift silver to ally";
-        public override string Description => "Destroys silver from the stockpile and adjusts " +
-                                              "goodwill with the best allied faction.";
+        public override string Description => $"Gift {giftAmount} silver to best allied faction";
 
         public override bool HasConfig => true;
 

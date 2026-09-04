@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_PowerFailure : AutomationTrigger
     {
         public override string Label       => "Power failure";
-        public override string Description => "Fires when any powered building loses power.";
+        public override string Description => $"\u2265 {minUnpoweredCount} building(s) without power";
 
         public override bool HasConfig => true;
 

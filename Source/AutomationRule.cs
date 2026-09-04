@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using RimWorld;
 using Verse;
 
@@ -33,9 +32,35 @@ namespace RimWorldIFTTT
         public bool Evaluate(Map map)
         {
             if (triggers.Count == 0) return true;
-            return mode == TriggerMode.All
-                ? triggers.All(e => e.Evaluate(map))
-                : triggers.Any(e => e.Evaluate(map));
+            if (mode == TriggerMode.All)
+            {
+                for (int i = 0; i < triggers.Count; i++)
+                {
+                    bool result;
+                    try { result = triggers[i].Evaluate(map); }
+                    catch (Exception ex)
+                    {
+                        Log.ErrorOnce($"[IFTTT] Trigger '{triggers[i].trigger?.Label}' threw: {ex.Message}",
+                            triggers[i].GetHashCode() ^ 0x1F77);
+                        result = false;
+                    }
+                    if (!result) return false;
+                }
+                return true;
+            }
+            for (int i = 0; i < triggers.Count; i++)
+            {
+                bool result;
+                try { result = triggers[i].Evaluate(map); }
+                catch (Exception ex)
+                {
+                    Log.ErrorOnce($"[IFTTT] Trigger '{triggers[i].trigger?.Label}' threw: {ex.Message}",
+                        triggers[i].GetHashCode() ^ 0x1F77);
+                    result = false;
+                }
+                if (result) return true;
+            }
+            return false;
         }
 
         public void ExposeData()
@@ -207,21 +232,29 @@ namespace RimWorldIFTTT
         public bool CanFire(int currentTick)
         {
             if (!enabled)                                              return false;
-            if (!triggerGroups.Any(g => g.triggers.Count > 0))       return false;
+            if (!HasAnyTrigger())                                      return false;
             if (actions.Count == 0 && elseActions.Count == 0)         return false;
             if ((currentTick - lastFiredTick) < cooldownTicks)        return false;
             if (maxFires > 0 && totalFireCount >= maxFires)            return false;
             return true;
         }
 
+        private bool HasAnyTrigger()
+        {
+            for (int i = 0; i < triggerGroups.Count; i++)
+                if (triggerGroups[i].triggers.Count > 0) return true;
+            return false;
+        }
+
         /// <summary>
         /// ALL groups must evaluate true (AND between groups).
-        /// Materialises collection to avoid modification-during-iteration.
         /// </summary>
         public bool EvaluateTriggers(Map map)
         {
             if (triggerGroups.Count == 0) return false;
-            return triggerGroups.ToList().All(g => g.Evaluate(map));
+            for (int i = 0; i < triggerGroups.Count; i++)
+                if (!triggerGroups[i].Evaluate(map)) return false;
+            return true;
         }
 
         public bool TryFire(Map map, int currentTick)
@@ -287,7 +320,7 @@ namespace RimWorldIFTTT
         public bool CanFireOnTile(int currentTick, int tile)
         {
             if (!enabled)                                              return false;
-            if (!triggerGroups.Any(g => g.triggers.Count > 0))       return false;
+            if (!HasAnyTrigger())                                      return false;
             if (actions.Count == 0 && elseActions.Count == 0)         return false;
             if (maxFires > 0 && totalFireCount >= maxFires)            return false;
 

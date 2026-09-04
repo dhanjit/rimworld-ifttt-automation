@@ -10,7 +10,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_WealthAbove : AutomationTrigger
     {
         public override string Label       => "Colony wealth above";
-        public override string Description => "Fires when colony total wealth exceeds the configured threshold.";
+        public override string Description => $"Colony wealth > {wealthThreshold:N0}";
 
         public override bool HasConfig => true;
 

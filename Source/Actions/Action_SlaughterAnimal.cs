@@ -12,7 +12,7 @@ namespace RimWorldIFTTT.Actions
     public class Action_SlaughterAnimal : AutomationAction
     {
         public override string Label       => "Slaughter expendable animal";
-        public override string Description => "Designates a non-bonded owned animal for slaughter.";
+        public override string Description => $"Slaughter {slaughterCount} animal(s){(excludeBonded ? " (exclude bonded)" : "")}";
 
         public override bool HasConfig => true;
 

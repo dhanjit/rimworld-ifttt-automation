@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_FactionGoodwillBelow : AutomationTrigger
     {
         public override string Label       => "Faction goodwill low";
-        public override string Description => "Fires when an allied faction's goodwill is below the threshold.";
+        public override string Description => $"{(checkAll ? "ALL" : "Any")} allied faction below {goodwillThreshold} goodwill";
 
         public override bool HasConfig => true;
 

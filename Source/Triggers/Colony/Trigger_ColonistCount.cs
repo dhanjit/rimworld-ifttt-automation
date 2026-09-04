@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_ColonistCount : AutomationTrigger
     {
         public override string Label       => "Colonist count";
-        public override string Description => "Fires when the colony's free colonist count crosses the configured threshold.";
+        public override string Description => below ? $"Colonist count < {threshold}" : $"Colonist count > {threshold}";
 
         public override bool HasConfig => true;
 

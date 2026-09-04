@@ -13,7 +13,7 @@ namespace RimWorldIFTTT.Actions
     public class Action_ForbidAllItems : AutomationAction
     {
         public override string Label       => "Forbid/unforbid items";
-        public override string Description => "Toggles the forbidden status of all items in the home zone.";
+        public override string Description => $"{(forbid ? "Forbid" : "Allow")} all items {(homeZoneOnly ? "in home zone" : "on map")}";
 
         public override bool HasConfig => true;
 

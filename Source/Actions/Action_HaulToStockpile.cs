@@ -13,7 +13,7 @@ namespace RimWorldIFTTT.Actions
     public class Action_HaulToStockpile : AutomationAction
     {
         public override string Label       => "Mass haul to stockpile";
-        public override string Description => "Assigns all idle colonists to haul items to stockpiles.";
+        public override string Description => $"Assign up to {maxHaulers} idle colonists to haul";
 
         public override bool HasConfig => true;
 

@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_AnimalOverpopulated : AutomationTrigger
     {
         public override string Label       => "Animal overpopulation";
-        public override string Description => "Fires when the colony owns more animals than the configured limit.";
+        public override string Description => $"Colony has > {maxAnimals} animals";
 
         public override bool HasConfig => true;
 

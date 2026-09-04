@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_AnimalTamable : AutomationTrigger
     {
         public override string Label       => "Tamable animal present";
-        public override string Description => "Fires when wild animals that can be tamed are on the map.";
+        public override string Description => $"\u2265 {minCount} wild tamable animal(s) on map";
 
         public override bool HasConfig => true;
 

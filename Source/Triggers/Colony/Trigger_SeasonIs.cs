@@ -9,7 +9,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_SeasonIs : AutomationTrigger
     {
         public override string Label       => "Season is";
-        public override string Description => "Fires during a specific season.";
+        public override string Description => $"Season is {targetSeason}";
 
         public override bool HasConfig    => true;
         public override float ConfigHeight => 165f; // Label + 4 ButtonTexts

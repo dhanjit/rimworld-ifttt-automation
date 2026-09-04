@@ -9,7 +9,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_TimeOfDay : AutomationTrigger
     {
         public override string Label       => "Time of day";
-        public override string Description => "Fires when the in-game hour is within the configured range.";
+        public override string Description => $"Time {startHour:D2}:00\u2013{endHour:D2}:00";
 
         public override bool HasConfig    => true;
         public override float ConfigHeight => 110f; // Label + Slider + Label + Slider

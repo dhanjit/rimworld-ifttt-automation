@@ -29,7 +29,7 @@ namespace RimWorldIFTTT
     /// </summary>
     public static class RuleSerializer
     {
-        private const int FormatVersion = 2;
+        private const int FormatVersion = 3;
 
         /// <summary>
         /// Export rules to an XML string that can be copied and shared.
@@ -81,6 +81,26 @@ namespace RimWorldIFTTT
                 }
                 ruleEl.Add(actionsEl);
 
+                // Action guards (parallel to Actions)
+                if (rule.actionGuards.Count > 0)
+                {
+                    var guardsEl = new XElement("ActionGuards");
+                    for (int i = 0; i < rule.actionGuards.Count; i++)
+                    {
+                        var guard = rule.GetActionGuard(i);
+                        if (guard != null)
+                        {
+                            var gEl = new XElement("Guard",
+                                new XAttribute("index", i),
+                                new XAttribute("type", guard.GetType().Name));
+                            SerializeFields(gEl, guard);
+                            guardsEl.Add(gEl);
+                        }
+                    }
+                    if (guardsEl.HasElements)
+                        ruleEl.Add(guardsEl);
+                }
+
                 // Else actions
                 if (rule.elseActions.Count > 0)
                 {
@@ -93,6 +113,26 @@ namespace RimWorldIFTTT
                         elseEl.Add(actEl);
                     }
                     ruleEl.Add(elseEl);
+                }
+
+                // Else action guards (parallel to ElseActions)
+                if (rule.elseActionGuards.Count > 0)
+                {
+                    var elseGuardsEl = new XElement("ElseActionGuards");
+                    for (int i = 0; i < rule.elseActionGuards.Count; i++)
+                    {
+                        var guard = rule.GetElseActionGuard(i);
+                        if (guard != null)
+                        {
+                            var gEl = new XElement("Guard",
+                                new XAttribute("index", i),
+                                new XAttribute("type", guard.GetType().Name));
+                            SerializeFields(gEl, guard);
+                            elseGuardsEl.Add(gEl);
+                        }
+                    }
+                    if (elseGuardsEl.HasElements)
+                        ruleEl.Add(elseGuardsEl);
                 }
 
                 root.Add(ruleEl);
@@ -172,6 +212,24 @@ namespace RimWorldIFTTT
                         }
                     }
 
+                    // Action guards
+                    var guardsEl = ruleEl.Element("ActionGuards");
+                    if (guardsEl != null)
+                    {
+                        foreach (var gEl in guardsEl.Elements("Guard"))
+                        {
+                            int idx = (int?)gEl.Attribute("index") ?? -1;
+                            string typeName = (string)gEl.Attribute("type") ?? "";
+                            if (idx < 0) continue;
+                            Type trigType = FindTriggerType(typeName);
+                            if (trigType == null) continue;
+
+                            AutomationTrigger guard = TriggerRegistry.CreateInstance(trigType);
+                            DeserializeFields(gEl, guard);
+                            rule.SetActionGuard(idx, guard);
+                        }
+                    }
+
                     // Else actions
                     var elseEl = ruleEl.Element("ElseActions");
                     if (elseEl != null)
@@ -185,6 +243,24 @@ namespace RimWorldIFTTT
                             AutomationAction action = ActionRegistry.CreateInstance(actType);
                             DeserializeFields(actEl, action);
                             rule.elseActions.Add(action);
+                        }
+                    }
+
+                    // Else action guards
+                    var elseGuardsEl = ruleEl.Element("ElseActionGuards");
+                    if (elseGuardsEl != null)
+                    {
+                        foreach (var gEl in elseGuardsEl.Elements("Guard"))
+                        {
+                            int idx = (int?)gEl.Attribute("index") ?? -1;
+                            string typeName = (string)gEl.Attribute("type") ?? "";
+                            if (idx < 0) continue;
+                            Type trigType = FindTriggerType(typeName);
+                            if (trigType == null) continue;
+
+                            AutomationTrigger guard = TriggerRegistry.CreateInstance(trigType);
+                            DeserializeFields(gEl, guard);
+                            rule.SetElseActionGuard(idx, guard);
                         }
                     }
 
@@ -255,9 +331,9 @@ namespace RimWorldIFTTT
                     else if (field.FieldType.IsEnum)
                         field.SetValue(obj, Enum.Parse(field.FieldType, value));
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Skip fields that can't be deserialized — better than crashing
+                    Log.Warning($"[IFTTT] Failed to deserialize field '{name}' (value='{value}'): {ex.Message}");
                 }
             }
         }

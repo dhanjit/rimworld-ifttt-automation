@@ -336,6 +336,7 @@ namespace RimWorldIFTTT.UI
                         Listing_Standard cfgLs = new Listing_Standard();
                         cfgLs.Begin(cfgRect);
                         entry.trigger.DrawConfig(cfgLs);
+                        entry.trigger.ValidateConfigHeight(cfgLs.CurHeight);
                         cfgLs.End();
                     }
 
@@ -387,8 +388,14 @@ namespace RimWorldIFTTT.UI
             if (Widgets.ButtonText(new Rect(0, btnY, 100f, 32f), "Cancel"))
                 Close();
 
-            bool hasAnyTrigger     = triggerGroups.Any(g => g.triggers.Count > 0);
-            bool allTriggersPicked = triggerGroups.All(g => g.triggers.All(e => e.trigger != null));
+            bool hasAnyTrigger     = false;
+            bool allTriggersPicked = true;
+            for (int gi = 0; gi < triggerGroups.Count; gi++)
+            {
+                if (triggerGroups[gi].triggers.Count > 0) hasAnyTrigger = true;
+                for (int ti = 0; ti < triggerGroups[gi].triggers.Count; ti++)
+                    if (triggerGroups[gi].triggers[ti].trigger == null) { allTriggersPicked = false; break; }
+            }
             bool hasAnyAction      = actions.Count > 0 || elseActions.Count > 0;
             bool valid = !ruleName.NullOrEmpty()
                       && hasAnyTrigger
@@ -501,6 +508,7 @@ namespace RimWorldIFTTT.UI
                     Listing_Standard cfgLs = new Listing_Standard();
                     cfgLs.Begin(cfgRect);
                     act.DrawConfig(cfgLs);
+                    act.ValidateConfigHeight(cfgLs.CurHeight);
                     cfgLs.End();
                     cfgBottomY += act.ConfigHeight;
                 }
@@ -737,72 +745,58 @@ namespace RimWorldIFTTT.UI
         }
 
         /// <summary>
-        /// Opens a trigger type picker. If existingEntry != null, replaces its trigger.
+        /// Opens a categorized trigger type picker. If existingEntry != null, replaces its trigger.
         /// Otherwise adds a new entry to targetGroup.
         /// </summary>
         private void OpenTriggerPicker(TriggerEntry existingEntry, TriggerGroup targetGroup)
         {
-            var opts = new List<FloatMenuOption>();
-            foreach (Type t in TriggerRegistry.AllTypes)
+            TriggerGroup grpCap = targetGroup;
+            var entries = Dialog_SearchablePicker.BuildTriggerEntries(trigType =>
             {
-                Type         captured = t;
-                TriggerGroup grpCap   = targetGroup;
-                opts.Add(new FloatMenuOption(
-                    TriggerRegistry.GetLabel(captured),
-                    () =>
-                    {
-                        AutomationTrigger inst = TriggerRegistry.CreateInstance(captured);
-                        if (existingEntry != null)
-                        {
-                            existingEntry.trigger = inst;
-                        }
-                        else if (grpCap != null)
-                        {
-                            grpCap.triggers.Add(new TriggerEntry { trigger = inst, negate = false });
-                        }
-                        else
-                        {
-                            if (triggerGroups.Count == 0)
-                                triggerGroups.Add(new TriggerGroup());
-                            triggerGroups[0].triggers.Add(new TriggerEntry { trigger = inst, negate = false });
-                        }
-                    }));
-            }
-            Find.WindowStack.Add(new FloatMenu(opts));
+                AutomationTrigger inst = TriggerRegistry.CreateInstance(trigType);
+                if (existingEntry != null)
+                {
+                    existingEntry.trigger = inst;
+                }
+                else if (grpCap != null)
+                {
+                    grpCap.triggers.Add(new TriggerEntry { trigger = inst, negate = false });
+                }
+                else
+                {
+                    if (triggerGroups.Count == 0)
+                        triggerGroups.Add(new TriggerGroup());
+                    triggerGroups[0].triggers.Add(new TriggerEntry { trigger = inst, negate = false });
+                }
+            });
+            Find.WindowStack.Add(new Dialog_SearchablePicker("Select Trigger", entries));
         }
 
         /// <summary>
-        /// Opens an action type picker. Targets the specified action/guard lists (THEN or ELSE).
+        /// Opens a categorized action type picker. Targets the specified action/guard lists (THEN or ELSE).
         /// If replaceIdx >= 0, replaces that action; otherwise appends a new one.
         /// </summary>
         private void OpenActionPicker(int replaceIdx,
             List<AutomationAction> targetActions, List<AutomationTrigger> targetGuards)
         {
-            var opts = new List<FloatMenuOption>();
-            foreach (Type t in ActionRegistry.AllTypes)
+            int  idxCap   = replaceIdx;
+            List<AutomationAction>  actsCap   = targetActions;
+            List<AutomationTrigger> guardsCap = targetGuards;
+            var entries = Dialog_SearchablePicker.BuildActionEntries(actType =>
             {
-                Type captured = t;
-                int  idxCap   = replaceIdx;
-                List<AutomationAction>  actsCap   = targetActions;
-                List<AutomationTrigger> guardsCap = targetGuards;
-                opts.Add(new FloatMenuOption(
-                    ActionRegistry.GetLabel(captured),
-                    () =>
-                    {
-                        AutomationAction inst = ActionRegistry.CreateInstance(captured);
-                        if (idxCap >= 0 && idxCap < actsCap.Count)
-                        {
-                            actsCap[idxCap] = inst;
-                            SetGuardAt(idxCap, null, guardsCap); // clear guard when action type changes
-                        }
-                        else
-                        {
-                            actsCap.Add(inst);
-                            guardsCap.Add(null);
-                        }
-                    }));
-            }
-            Find.WindowStack.Add(new FloatMenu(opts));
+                AutomationAction inst = ActionRegistry.CreateInstance(actType);
+                if (idxCap >= 0 && idxCap < actsCap.Count)
+                {
+                    actsCap[idxCap] = inst;
+                    SetGuardAt(idxCap, null, guardsCap);
+                }
+                else
+                {
+                    actsCap.Add(inst);
+                    guardsCap.Add(null);
+                }
+            });
+            Find.WindowStack.Add(new Dialog_SearchablePicker("Select Action", entries));
         }
 
         /// <summary>Opens a FloatMenu to pick (or clear) the guard trigger for an action.</summary>

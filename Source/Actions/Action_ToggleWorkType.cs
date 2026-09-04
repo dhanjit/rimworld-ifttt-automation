@@ -20,7 +20,8 @@ namespace RimWorldIFTTT.Actions
             {
                 WorkTypeDef wt = DefDatabase<WorkTypeDef>.GetNamedSilentFail(workTypeDefName);
                 string wtLabel = wt != null ? wt.labelShort.CapitalizeFirst() : workTypeDefName;
-                return $"{(enable ? "Enable" : "Disable")} {wtLabel} for all colonists";
+                string prio = enable && priority > 0 ? $" (priority {priority})" : "";
+                return $"{(enable ? "Enable" : "Disable")} {wtLabel} for all colonists{prio}";
             }
         }
 

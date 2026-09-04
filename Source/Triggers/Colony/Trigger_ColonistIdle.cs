@@ -10,7 +10,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_ColonistIdle : AutomationTrigger
     {
         public override string Label       => "Colonist idle";
-        public override string Description => "Fires when colonist(s) have no current job.";
+        public override string Description => $"\u2265 {minIdleCount} colonist(s) idle";
 
         public override bool HasConfig => true;
 

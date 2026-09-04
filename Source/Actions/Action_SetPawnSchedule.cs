@@ -11,7 +11,14 @@ namespace RimWorldIFTTT.Actions
     public class Action_SetPawnSchedule : AutomationAction
     {
         public override string Label       => "Set colonist schedule";
-        public override string Description => "Sets a time-block assignment for all colonists.";
+        public override string Description
+        {
+            get
+            {
+                string assign = assignment switch { 0 => "Anything", 1 => "Work", 2 => "Joy", 3 => "Sleep", _ => "?" };
+                return $"Set schedule {startHour:D2}:00\u2013{endHour:D2}:00 \u2192 {assign}";
+            }
+        }
 
         public override bool HasConfig    => true;
         public override float ConfigHeight => 240f; // Label + Slider + Label + Slider + Label + 4 ButtonTexts

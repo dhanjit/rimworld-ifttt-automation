@@ -9,7 +9,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_SurplusSilver : AutomationTrigger
     {
         public override string Label       => "Has surplus silver";
-        public override string Description => "Fires when the colony holds more than the configured silver threshold.";
+        public override string Description => $"Colony silver > {threshold}";
 
         public override bool HasConfig => true;
 

@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_PawnHasDisease : AutomationTrigger
     {
         public override string Label       => "Pawn has disease";
-        public override string Description => "Fires when colonists are suffering from a disease or illness.";
+        public override string Description => $"\u2265 {minSickCount} colonist(s) with untended disease";
 
         public override bool HasConfig => true;
 

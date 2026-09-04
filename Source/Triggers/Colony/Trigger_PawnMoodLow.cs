@@ -10,7 +10,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_PawnMoodLow : AutomationTrigger
     {
         public override string Label       => "Pawn mood low";
-        public override string Description => "Fires when colonist(s) mood drops below the threshold.";
+        public override string Description => $"{(requireAll ? "ALL" : "Any")} colonist mood < {moodThreshold:P0}";
 
         public override bool HasConfig    => true;
         public override float ConfigHeight => 90f; // Label + Slider + Checkbox

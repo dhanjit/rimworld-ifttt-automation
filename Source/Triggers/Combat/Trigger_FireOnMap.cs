@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_FireOnMap : AutomationTrigger
     {
         public override string Label       => "Fire on map";
-        public override string Description => "Fires when burning fires are detected on the colony map.";
+        public override string Description => onlyNearBuildings ? "Fires burning in home zone" : "Fires burning anywhere on map";
 
         public override bool HasConfig => true;
 

@@ -10,7 +10,15 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_ItemCount : AutomationTrigger
     {
         public override string Label       => "Item count threshold";
-        public override string Description => "Fires when a specific item's count is below or above a threshold.";
+        public override string Description
+        {
+            get
+            {
+                ThingDef d = DefDatabase<ThingDef>.GetNamedSilentFail(thingDefName);
+                string lbl = d != null ? d.label.CapitalizeFirst() : thingDefName;
+                return triggerBelow ? $"{lbl} count < {threshold}" : $"{lbl} count > {threshold}";
+            }
+        }
 
         public override bool HasConfig    => true;
         public override float ConfigHeight => 130f; // Label + TextEntry + TextFieldNumeric + Checkbox

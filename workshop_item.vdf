@@ -1,0 +1,11 @@
+"workshopitem"
+{
+	"appid"		"294100"
+	"publishedfileid"		"0"
+	"contentfolder"		"C:\\Users\\dhanj\\Personal\\Code\\rimworld-ifttt"
+	"previewfile"		"C:\\Users\\dhanj\\Personal\\Code\\rimworld-ifttt\\About\\Preview.png"
+	"visibility"		"0"
+	"title"		"RimWorld IFTTT Automation"
+	"description"		"IFTTT-style automation framework for RimWorld 1.6."
+	"changenote"		"Initial release v1.6"
+}

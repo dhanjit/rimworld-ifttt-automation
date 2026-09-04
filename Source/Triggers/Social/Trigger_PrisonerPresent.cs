@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_PrisonerPresent : AutomationTrigger
     {
         public override string Label       => "Prisoner present";
-        public override string Description => "Fires when the colony holds at least one prisoner.";
+        public override string Description => $"\u2265 {minCount} prisoner(s) held";
 
         public override bool HasConfig => true;
 

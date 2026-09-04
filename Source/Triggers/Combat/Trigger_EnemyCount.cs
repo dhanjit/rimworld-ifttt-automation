@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_EnemyCount : AutomationTrigger
     {
         public override string Label       => "Enemy count";
-        public override string Description => "Fires when the number of hostile pawns on the map is at or above the threshold.";
+        public override string Description => $"\u2265 {minEnemies} hostile enemies on map";
 
         public override bool HasConfig => true;
 

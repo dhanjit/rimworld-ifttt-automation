@@ -10,6 +10,20 @@ namespace RimWorldIFTTT
     /// </summary>
     public abstract class AutomationTrigger : IExposable
     {
+        /// <summary>
+        /// Debug-mode assertion: logs a warning if DrawConfig draws more content than ConfigHeight declares.
+        /// Only active when verboseLogging is enabled to avoid overhead in normal gameplay.
+        /// Call this from the UI after DrawConfig to detect height mismatches during development.
+        /// </summary>
+        public void ValidateConfigHeight(float actualHeight)
+        {
+            if (AutomationGameComp.Instance?.verboseLogging != true) return;
+            if (actualHeight > ConfigHeight + 2f)
+                Log.WarningOnce(
+                    $"[IFTTT] Trigger '{Label}' drew {actualHeight:F0}px but ConfigHeight is {ConfigHeight:F0}px — UI may clip.",
+                    GetType().GetHashCode() ^ 0xCF16);
+        }
+
         /// <summary>Short label shown in the rule list (e.g. "Has skill trainer").</summary>
         public abstract string Label { get; }
 

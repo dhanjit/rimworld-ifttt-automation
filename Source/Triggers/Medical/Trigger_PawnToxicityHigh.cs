@@ -12,7 +12,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_PawnToxicityHigh : AutomationTrigger
     {
         public override string Label       => "Pawn toxicity high";
-        public override string Description => "Fires when a colonist has dangerous toxic buildup.";
+        public override string Description => $"Any colonist with toxicity \u2265 {minSeverity:P0}";
 
         public override bool HasConfig    => true;
         public override float ConfigHeight => 90f; // Label + Label + Slider

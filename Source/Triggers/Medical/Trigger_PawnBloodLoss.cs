@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_PawnBloodLoss : AutomationTrigger
     {
         public override string Label       => "Pawn has blood loss";
-        public override string Description => "Fires when a colonist has dangerous blood loss.";
+        public override string Description => $"Any colonist with blood loss \u2265 {minSeverity:P0}";
 
         public override bool HasConfig    => true;
         public override float ConfigHeight => 90f; // Label + Label + Slider

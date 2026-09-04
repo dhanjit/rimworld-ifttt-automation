@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Verse;
 
 namespace RimWorldIFTTT
@@ -29,6 +28,14 @@ namespace RimWorldIFTTT
 
         // ── Rule data ─────────────────────────────────────────────────────────
         public List<AutomationRule> rules = new List<AutomationRule>();
+
+        // ── Cached sorted rules (invalidated when rules change) ──────────────
+        [System.NonSerialized] private List<AutomationRule> _sortedRulesCache;
+        [System.NonSerialized] private bool _rulesDirty = true;
+        [System.NonSerialized] private readonly List<Map> _homeMapCache = new List<Map>();
+
+        /// <summary>Mark the sorted-rule cache as stale. Call when rules are added/removed/reordered.</summary>
+        public void InvalidateRuleSort() => _rulesDirty = true;
 
         // ── State Machine Variables ───────────────────────────────────────────
         /// <summary>
@@ -65,8 +72,19 @@ namespace RimWorldIFTTT
             => Verse.Current.Game?.GetComponent<AutomationGameComp>();
 
         // ── Sorted rule view ──────────────────────────────────────────────────
-        public IEnumerable<AutomationRule> RulesSortedByPriority
-            => rules.OrderBy(r => r.priority);
+        public List<AutomationRule> RulesSortedByPriority
+        {
+            get
+            {
+                if (_rulesDirty || _sortedRulesCache == null)
+                {
+                    _sortedRulesCache = new List<AutomationRule>(rules);
+                    _sortedRulesCache.Sort((a, b) => a.priority.CompareTo(b.priority));
+                    _rulesDirty = false;
+                }
+                return _sortedRulesCache;
+            }
+        }
 
         // ── Tick ──────────────────────────────────────────────────────────────
         public override void GameComponentTick()
@@ -76,16 +94,19 @@ namespace RimWorldIFTTT
             // Global polling gate — cheap early-out most ticks.
             if (tick % checkIntervalTicks != 0) return;
 
-            // Collect all player home maps once (avoids repeated LINQ over Find.Maps).
-            // Materialise to a List so we can safely iterate.
-            var homeMaps = Find.Maps
-                .Where(m => m.IsPlayerHome)
-                .ToList();
+            // Collect all player home maps once — reuse list to avoid allocation.
+            _homeMapCache.Clear();
+            var allMaps = Find.Maps;
+            for (int mi = 0; mi < allMaps.Count; mi++)
+                if (allMaps[mi].IsPlayerHome) _homeMapCache.Add(allMaps[mi]);
 
-            if (homeMaps.Count == 0) return;
+            if (_homeMapCache.Count == 0) return;
 
-            foreach (AutomationRule rule in RulesSortedByPriority)
+            var sortedRules = RulesSortedByPriority;
+            for (int ri = 0; ri < sortedRules.Count; ri++)
             {
+                AutomationRule rule = sortedRules[ri];
+
                 // Per-rule frequency gate: skip until enough time has elapsed.
                 if (!rule.IsDueForCheck(tick))
                 {
@@ -100,7 +121,7 @@ namespace RimWorldIFTTT
 
                 try
                 {
-                    EvaluateRuleOnMaps(rule, homeMaps, tick);
+                    EvaluateRuleOnMaps(rule, _homeMapCache, tick);
                 }
                 catch (Exception ex)
                 {
@@ -160,7 +181,9 @@ namespace RimWorldIFTTT
                 // Silently skips if that tile's map isn't currently loaded.
                 case RuleMapScope.SpecificMap:
                 {
-                    Map map = homeMaps.FirstOrDefault(m => m.Tile == rule.specificMapTile);
+                    Map map = null;
+                    for (int i = 0; i < homeMaps.Count; i++)
+                        if (homeMaps[i].Tile == rule.specificMapTile) { map = homeMaps[i]; break; }
                     if (map == null)
                     {
                         if (verboseLogging)
@@ -200,15 +223,20 @@ namespace RimWorldIFTTT
 
         // ── Helpers ───────────────────────────────────────────────────────────
         public List<AutomationRule> GetRulesByCategory(RuleCategory cat)
-            => cat == RuleCategory.All
-                ? rules
-                : rules.Where(r => r.category == cat).ToList();
+        {
+            if (cat == RuleCategory.All) return rules;
+            var result = new List<AutomationRule>();
+            for (int i = 0; i < rules.Count; i++)
+                if (rules[i].category == cat) result.Add(rules[i]);
+            return result;
+        }
 
         public AutomationRule AddNewRule(string name = "New Rule",
             RuleCategory cat = RuleCategory.Custom)
         {
             var rule = new AutomationRule { name = name, category = cat };
             rules.Add(rule);
+            _rulesDirty = true;
             return rule;
         }
 
@@ -230,12 +258,17 @@ namespace RimWorldIFTTT
 
             int idx = rules.IndexOf(src);
             rules.Insert(idx + 1, copy);
+            _rulesDirty = true;
         }
+
+        // ── Save format version ──────────────────────────────────────────────
+        private int saveFormatVersion = 3;
 
         // ── IExposable ────────────────────────────────────────────────────────
         public override void ExposeData()
         {
             base.ExposeData();
+            Scribe_Values.Look(ref saveFormatVersion,  "saveFormatVersion",  1);
             Scribe_Values.Look(ref checkIntervalTicks, "checkIntervalTicks", 250);
             Scribe_Values.Look(ref verboseLogging,     "verboseLogging",     false);
             Scribe_Collections.Look(ref rules, "rules", LookMode.Deep);
@@ -247,6 +280,71 @@ namespace RimWorldIFTTT
             {
                 rules       ??= new List<AutomationRule>();
                 numericVars ??= new Dictionary<string, float>();
+                _rulesDirty  = true;
+
+                // Validate rules on load — disable any with invalid state
+                ValidateRulesOnLoad();
+
+                // Update save format for next write
+                saveFormatVersion = 3;
+            }
+        }
+
+        /// <summary>
+        /// Validates rules after loading. Disables rules with corrupted/invalid state
+        /// and logs warnings to prevent NPEs during evaluation.
+        /// </summary>
+        private void ValidateRulesOnLoad()
+        {
+            for (int i = rules.Count - 1; i >= 0; i--)
+            {
+                AutomationRule rule = rules[i];
+                if (rule == null)
+                {
+                    Log.Warning($"[IFTTT] Removed null rule at index {i}.");
+                    rules.RemoveAt(i);
+                    continue;
+                }
+
+                rule.triggerGroups    ??= new List<TriggerGroup>();
+                rule.actions          ??= new List<AutomationAction>();
+                rule.actionGuards     ??= new List<AutomationTrigger>();
+                rule.elseActions      ??= new List<AutomationAction>();
+                rule.elseActionGuards ??= new List<AutomationTrigger>();
+
+                // Remove null triggers from groups
+                for (int gi = 0; gi < rule.triggerGroups.Count; gi++)
+                {
+                    TriggerGroup grp = rule.triggerGroups[gi];
+                    if (grp == null)
+                    {
+                        rule.triggerGroups.RemoveAt(gi--);
+                        Log.Warning($"[IFTTT] Removed null trigger group from rule '{rule.name}'.");
+                        continue;
+                    }
+                    grp.triggers ??= new List<TriggerEntry>();
+                }
+
+                // Remove null actions
+                for (int ai = rule.actions.Count - 1; ai >= 0; ai--)
+                {
+                    if (rule.actions[ai] == null)
+                    {
+                        rule.actions.RemoveAt(ai);
+                        if (ai < rule.actionGuards.Count) rule.actionGuards.RemoveAt(ai);
+                        Log.Warning($"[IFTTT] Removed null action from rule '{rule.name}'.");
+                    }
+                }
+
+                for (int ai = rule.elseActions.Count - 1; ai >= 0; ai--)
+                {
+                    if (rule.elseActions[ai] == null)
+                    {
+                        rule.elseActions.RemoveAt(ai);
+                        if (ai < rule.elseActionGuards.Count) rule.elseActionGuards.RemoveAt(ai);
+                        Log.Warning($"[IFTTT] Removed null else-action from rule '{rule.name}'.");
+                    }
+                }
             }
         }
     }

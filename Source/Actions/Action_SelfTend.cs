@@ -22,7 +22,8 @@ namespace RimWorldIFTTT.Actions
             get
             {
                 string kind = pawnKind.ToString().ToLower();
-                return enable ? $"Enable self-tend for {kind}" : $"Disable self-tend for {kind}";
+                string skill = enable && minMedicalSkill > 0 ? $" (min skill {minMedicalSkill})" : "";
+                return enable ? $"Enable self-tend for {kind}{skill}" : $"Disable self-tend for {kind}";
             }
         }
 

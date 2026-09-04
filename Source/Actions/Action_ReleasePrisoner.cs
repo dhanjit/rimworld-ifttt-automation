@@ -11,7 +11,7 @@ namespace RimWorldIFTTT.Actions
     public class Action_ReleasePrisoner : AutomationAction
     {
         public override string Label       => "Release prisoner";
-        public override string Description => "Releases the least dangerous prisoner to free prison space.";
+        public override string Description => releaseAll ? "Release ALL prisoners" : "Release the least dangerous prisoner";
 
         public override bool HasConfig => true;
 

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -35,6 +34,10 @@ namespace RimWorldIFTTT.UI
         private AutomationRule pendingEdit;
         private bool           showLog  = true;
         private bool           showVars = false;
+
+        // ── Drag-and-drop reordering ─────────────────────────────────────────
+        private int  dragSourceIdx = -1;
+        private bool isDragging    = false;
 
         public override Vector2 RequestedTabSize => new Vector2(980f, 620f);
 
@@ -139,9 +142,17 @@ namespace RimWorldIFTTT.UI
             foreach (RuleCategory cat in CategoryOrder)
             {
                 bool active = cat == selectedCategory;
-                int  count  = cat == RuleCategory.All
-                    ? comp.rules.Count
-                    : comp.rules.Count(rr => rr.category == cat);
+                int count;
+                if (cat == RuleCategory.All)
+                {
+                    count = comp.rules.Count;
+                }
+                else
+                {
+                    count = 0;
+                    for (int ri = 0; ri < comp.rules.Count; ri++)
+                        if (comp.rules[ri].category == cat) count++;
+                }
 
                 Rect tabR = new Rect(x, r.y, tabW - 2f, TabH);
                 if (active) GUI.color = new Color(0.6f, 0.85f, 1f);
@@ -176,12 +187,54 @@ namespace RimWorldIFTTT.UI
             Rect viewContent = new Rect(0, 0, listRect.width - 20f, rules.Count * RowH);
 
             Widgets.BeginScrollView(scrollArea, ref ruleScrollPos, viewContent);
+
+            // Drag-and-drop: detect drop target
+            int dropTargetIdx = -1;
+            if (isDragging && Event.current.type == EventType.MouseUp)
+            {
+                isDragging = false;
+                float mouseY = Event.current.mousePosition.y;
+                dropTargetIdx = Mathf.Clamp(Mathf.FloorToInt(mouseY / RowH), 0, rules.Count - 1);
+                Event.current.Use();
+            }
+
             for (int i = 0; i < rules.Count; i++)
             {
                 Rect row = new Rect(0, i * RowH, viewContent.width, RowH);
                 if (i % 2 == 0) Widgets.DrawAltRect(row);
-                DrawRuleRow(row, rules[i], comp);
+
+                // Highlight drop target
+                if (isDragging && dragSourceIdx >= 0 && dragSourceIdx < rules.Count)
+                {
+                    float mouseY = Event.current.mousePosition.y;
+                    int hoverIdx = Mathf.Clamp(Mathf.FloorToInt(mouseY / RowH), 0, rules.Count - 1);
+                    if (i == hoverIdx && hoverIdx != dragSourceIdx)
+                    {
+                        GUI.color = new Color(0.4f, 0.7f, 1f, 0.3f);
+                        Widgets.DrawBoxSolid(row, GUI.color);
+                        GUI.color = Color.white;
+                    }
+                }
+
+                DrawRuleRow(row, rules[i], comp, i);
             }
+
+            // Process drop
+            if (dropTargetIdx >= 0 && dragSourceIdx >= 0 && dragSourceIdx != dropTargetIdx
+                && dragSourceIdx < rules.Count && dropTargetIdx < rules.Count)
+            {
+                AutomationRule dragged = rules[dragSourceIdx];
+                rules.RemoveAt(dragSourceIdx);
+                rules.Insert(dropTargetIdx, dragged);
+
+                // Auto-assign priority based on new position
+                for (int i = 0; i < rules.Count; i++)
+                    rules[i].priority = (i + 1) * 10;
+
+                comp.InvalidateRuleSort();
+            }
+            dragSourceIdx = -1;
+
             Widgets.EndScrollView();
         }
 
@@ -191,31 +244,61 @@ namespace RimWorldIFTTT.UI
             Widgets.DrawLineHorizontal(r.x, r.yMax - 1f, r.width);
             GUI.color = Color.white;
             Text.Font = GameFont.Tiny;
-            float x = r.x + ChkW + Pad;
-            Widgets.Label(new Rect(x,        r.y, 145f, r.height), "Name [Priority]");
-            Widgets.Label(new Rect(x + 150f, r.y, 200f, r.height), "IF (Trigger)");
-            Widgets.Label(new Rect(x + 355f, r.y, 180f, r.height), "THEN (Action)");
+            float x = r.x + 16f + 14f + ChkW + Pad;  // 16f drag handle + 14f state dot
+            Widgets.Label(new Rect(x,        r.y, 118f, r.height), "Name [Priority]");
+            Widgets.Label(new Rect(x + 124f, r.y, 180f, r.height), "IF (Trigger)");
+            Widgets.Label(new Rect(x + 308f, r.y, 160f, r.height), "THEN (Action)");
             Text.Font = GameFont.Small;
         }
 
-        private void DrawRuleRow(Rect row, AutomationRule rule, AutomationGameComp comp)
+        private void DrawRuleRow(Rect row, AutomationRule rule, AutomationGameComp comp, int index = -1)
         {
             float cx = row.x + Pad;
             float cy = row.y + (RowH - 24f) / 2f;
+
+            // Drag handle (≡)
+            Rect dragRect = new Rect(cx, row.y + (RowH - 18f) / 2f, 14f, 18f);
+            GUI.color = new Color(0.6f, 0.6f, 0.6f);
+            Text.Font = GameFont.Tiny;
+            Widgets.Label(dragRect, "\u2261");
+            Text.Font = GameFont.Small;
+            GUI.color = Color.white;
+            if (index >= 0 && Event.current.type == EventType.MouseDown && Mouse.IsOver(dragRect))
+            {
+                dragSourceIdx = index;
+                isDragging = true;
+                Event.current.Use();
+            }
+            cx += 16f;
+
+            // Live state indicator dot (green = last eval true, red = false, gray = never checked)
+            float dotSize = 10f;
+            float dotY = row.y + (RowH - dotSize) / 2f;
+            if (!rule.enabled)
+                GUI.color = Color.gray;
+            else if (rule.sessionFireCount > 0 || rule.lastEvaluationResult)
+                GUI.color = rule.lastEvaluationResult ? new Color(0.3f, 0.9f, 0.3f) : new Color(0.9f, 0.35f, 0.35f);
+            else
+                GUI.color = new Color(0.5f, 0.5f, 0.5f);
+            Widgets.DrawBoxSolid(new Rect(cx, dotY, dotSize, dotSize), GUI.color);
+            GUI.color = Color.white;
+            cx += dotSize + 4f;
 
             Widgets.Checkbox(cx, cy, ref rule.enabled, size: 24f);
             cx += ChkW + Pad;
 
             // Name + priority
             GUI.color = rule.enabled ? Color.white : Color.gray;
-            Widgets.Label(new Rect(cx, row.y + 2f, 142f, RowH - 4f),
-                $"[{rule.priority}] {rule.name}".Truncate(142f));
+            Widgets.Label(new Rect(cx, row.y + 2f, 116f, RowH - 4f),
+                $"[{rule.priority}] {rule.name}".Truncate(116f));
             GUI.color = Color.white;
-            cx += 150f;
+            cx += 124f;
 
             // Trigger summary (v2 groups)
             GUI.color = new Color(0.55f, 0.85f, 1f);
-            int totalTriggers = rule.triggerGroups.Sum(g => g.triggers.Count);
+            int totalTriggers = 0;
+            for (int gi = 0; gi < rule.triggerGroups.Count; gi++)
+                totalTriggers += rule.triggerGroups[gi].triggers.Count;
             string trigSummary;
             if (totalTriggers == 0)
                 trigSummary = "<none>";
@@ -231,9 +314,9 @@ namespace RimWorldIFTTT.UI
             }
             else
                 trigSummary = $"{rule.triggerGroups.Count} groups, {totalTriggers} triggers";
-            Widgets.Label(new Rect(cx, row.y + 2f, 198f, RowH - 4f), trigSummary.Truncate(198f));
+            Widgets.Label(new Rect(cx, row.y + 2f, 176f, RowH - 4f), trigSummary.Truncate(176f));
             GUI.color = Color.white;
-            cx += 205f;
+            cx += 184f;
 
             // Action summary
             GUI.color = new Color(0.55f, 1f, 0.6f);
@@ -242,7 +325,7 @@ namespace RimWorldIFTTT.UI
                 : rule.actions.Count == 1
                     ? rule.actions[0].Label
                     : $"{rule.actions.Count} actions";
-            Widgets.Label(new Rect(cx, row.y + 2f, 175f, RowH - 4f), actSummary.Truncate(175f));
+            Widgets.Label(new Rect(cx, row.y + 2f, 156f, RowH - 4f), actSummary.Truncate(156f));
             GUI.color = Color.white;
 
             // Buttons (right-aligned)
@@ -279,10 +362,11 @@ namespace RimWorldIFTTT.UI
 
             Widgets.BeginScrollView(scrollArea, ref logScrollPos, viewContent);
 
-            var events = comp.recentEvents.AsEnumerable().Reverse().ToList();
-            for (int i = 0; i < events.Count; i++)
+            // Iterate in reverse without allocation (newest first)
+            int evCount = comp.recentEvents.Count;
+            for (int i = 0; i < evCount; i++)
             {
-                RuleFireEvent ev = events[i];
+                RuleFireEvent ev = comp.recentEvents[evCount - 1 - i];
                 Rect          eR = new Rect(0, i * logRowH, viewContent.width, logRowH);
                 if (i % 2 == 0) Widgets.DrawAltRect(eR);
 
@@ -315,7 +399,8 @@ namespace RimWorldIFTTT.UI
 
             Rect scrollArea  = new Rect(r.x, r.y + 22f, r.width, r.height - 22f);
             const float varRowH = 20f;
-            var sortedVars = comp.numericVars.OrderBy(kv => kv.Key).ToList();
+            var sortedVars = new List<KeyValuePair<string, float>>(comp.numericVars);
+            sortedVars.Sort((a, b) => string.Compare(a.Key, b.Key, System.StringComparison.Ordinal));
             Rect viewContent = new Rect(0, 0, r.width - 20f, sortedVars.Count * varRowH);
 
             Widgets.BeginScrollView(scrollArea, ref varsScrollPos, viewContent);
@@ -359,7 +444,26 @@ namespace RimWorldIFTTT.UI
                 : "";
             string info = $"Rules: {comp.rules.Count}  |  Check: {comp.checkIntervalTicks} ticks  |  " +
                           $"Verbose: {(comp.verboseLogging ? "ON" : "off")}{varsInfo}";
-            Widgets.Label(new Rect(r.x + Pad, r.y + 6f, r.width - 210f, r.height), info);
+            Widgets.Label(new Rect(r.x + Pad, r.y + 6f, 320f, r.height), info);
+
+            // Bulk operations (apply to current category filter)
+            float bulkX = r.x + 326f;
+            float bulkW = 56f;
+            Text.Font = GameFont.Tiny;
+            GUI.color = new Color(0.6f, 0.9f, 0.6f);
+            if (Widgets.ButtonText(new Rect(bulkX, r.y + 4f, bulkW, 28f), "All On"))
+            {
+                foreach (var rule in comp.GetRulesByCategory(selectedCategory))
+                    rule.enabled = true;
+            }
+            GUI.color = new Color(0.9f, 0.7f, 0.5f);
+            if (Widgets.ButtonText(new Rect(bulkX + bulkW + 2f, r.y + 4f, bulkW, 28f), "All Off"))
+            {
+                foreach (var rule in comp.GetRulesByCategory(selectedCategory))
+                    rule.enabled = false;
+            }
+            GUI.color = Color.white;
+            Text.Font = GameFont.Small;
 
             float addW = 120f;
             if (Widgets.ButtonText(new Rect(r.xMax - addW - Pad, r.y + 4f, addW, 28f), "+ Add Rule"))

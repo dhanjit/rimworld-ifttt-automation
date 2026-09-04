@@ -10,7 +10,7 @@ namespace RimWorldIFTTT.Triggers
     public class Trigger_FoodLow : AutomationTrigger
     {
         public override string Label       => "Food supply low";
-        public override string Description => "Fires when total colony food nutrition is below the threshold.";
+        public override string Description => $"Total food nutrition < {nutritionThreshold}";
 
         public override bool HasConfig => true;
 

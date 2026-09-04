@@ -20,3 +20,7 @@ Thumbs.db
 # Windows reserved device names
 nul
 nul.*
+
+# voicetree tool state, not part of the mod
+.voicetree/
+voicetree-*/
